@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Field Casebook: Intelligent Agents</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#EDEAE3;
+    --ink-dim:#A9A498;
+    --bg-0:#15181B;
+    --bg-1:#1D2124;
+    --bg-2:#262B2F;
+    --line:#3A3F43;
+    --amber:#E8A33D;
+    --teal:#4FB6AC;
+    --red:#D9694F;
+    --font-display:'Space Grotesk', sans-serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg-0);
+    color:var(--ink);
+    font-family:var(--font-body);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    padding:28px 16px 60px;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; transition-duration:0.01ms !important;}
+  }
+  .console{
+    width:100%;
+    max-width:720px;
+  }
+  .masthead{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    border-bottom:1px solid var(--line);
+    padding-bottom:14px;
+    margin-bottom:22px;
+  }
+  .masthead h1{
+    font-family:var(--font-display);
+    font-size:22px;
+    font-weight:700;
+    margin:0 0 4px;
+    letter-spacing:0.2px;
+  }
+  .masthead p{
+    margin:0;
+    font-size:12.5px;
+    color:var(--ink-dim);
+    font-family:var(--font-mono);
+  }
+  .score-chip{
+    font-family:var(--font-mono);
+    font-size:13px;
+    color:var(--amber);
+    text-align:right;
+    line-height:1.5;
+  }
+  .score-chip b{font-size:20px; color:var(--ink);}
+
+  .dossier-track{
+    display:flex;
+    gap:5px;
+    margin-bottom:22px;
+  }
+  .dot{
+    flex:1;
+    height:5px;
+    border-radius:3px;
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    transition:background 0.3s;
+  }
+  .dot.done-correct{background:var(--teal); border-color:var(--teal);}
+  .dot.done-wrong{background:var(--red); border-color:var(--red);}
+  .dot.current{background:var(--amber); border-color:var(--amber);}
+
+  .card{
+    background:var(--bg-1);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:26px 26px 22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .case-id{
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--amber);
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    margin-bottom:10px;
+  }
+  .scenario{
+    font-family:var(--font-display);
+    font-size:18px;
+    line-height:1.5;
+    margin:0 0 8px;
+  }
+  .prompt{
+    font-size:13.5px;
+    color:var(--ink-dim);
+    margin:0 0 20px;
+  }
+  .options{
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+  }
+  .opt{
+    text-align:left;
+    background:var(--bg-2);
+    border:1px solid var(--line);
+    color:var(--ink);
+    padding:13px 16px;
+    border-radius:7px;
+    font-family:var(--font-body);
+    font-size:14.5px;
+    cursor:pointer;
+    transition:border-color 0.15s, background 0.15s, transform 0.1s;
+  }
+  .opt:hover:not(:disabled){
+    border-color:var(--amber);
+    transform:translateX(2px);
+  }
+  .opt:disabled{cursor:default;}
+  .opt.correct{background:rgba(79,182,172,0.15); border-color:var(--teal);}
+  .opt.wrong{background:rgba(217,105,79,0.15); border-color:var(--red);}
+  .opt.reveal{border-color:var(--teal); opacity:0.85;}
+
+  .verdict{
+    display:none;
+    margin-top:18px;
+    padding-top:16px;
+    border-top:1px dashed var(--line);
+  }
+  .verdict.show{display:block;}
+  .verdict-label{
+    font-family:var(--font-mono);
+    font-size:11.5px;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  .verdict-label.right{color:var(--teal);}
+  .verdict-label.wrong{color:var(--red);}
+  .verdict-text{
+    font-size:14px;
+    line-height:1.6;
+    color:var(--ink);
+    margin:0 0 18px;
+  }
+  .next-btn{
+    background:var(--amber);
+    color:#1A1508;
+    border:none;
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:14px;
+    padding:11px 22px;
+    border-radius:7px;
+    cursor:pointer;
+  }
+  .next-btn:hover{filter:brightness(1.08);}
+
+  .gauge{
+    position:absolute;
+    top:22px; right:26px;
+    width:52px; height:52px;
+    opacity:0.9;
+  }
+
+  .final{
+    text-align:center;
+    padding:40px 10px 10px;
+  }
+  .final h2{
+    font-family:var(--font-display);
+    font-size:26px;
+    margin:0 0 6px;
+  }
+  .final .big{
+    font-family:var(--font-mono);
+    font-size:46px;
+    color:var(--amber);
+    margin:14px 0;
+  }
+  .final p{color:var(--ink-dim); font-size:14px; line-height:1.6;}
+  .restart-btn{
+    margin-top:18px;
+    background:transparent;
+    border:1px solid var(--amber);
+    color:var(--amber);
+    font-family:var(--font-mono);
+    font-size:13px;
+    padding:10px 20px;
+    border-radius:7px;
+    cursor:pointer;
+  }
+  .restart-btn:hover{background:rgba(232,163,61,0.1);}
+</style>
+</head>
+<body>
+<div class="console">
+  <div class="masthead">
+    <div>
+      <h1>Field Casebook: Intelligent Agents</h1>
+      <p>10 case files &mdash; classify each agent correctly</p>
+      <p style="margin-top:6px;">Dr. Sarmila K B, AP/AIML, Karunya Institute of Technology and Sciences</p>
+    </div>
+    <div class="score-chip">SCORE<br><b id="scoreDisplay">0 / 10</b></div>
+  </div>
+  <div class="dossier-track" id="track"></div>
+  <div class="card" id="card"></div>
+</div>
+
+<script>
+const cases = [
+  {
+    id: "CASE 01",
+    scenario: "A home thermostat reads the current room temperature. If it's below 20°C, it turns the heater on. If it's above 20°C, it turns the heater off. It has no memory of past readings and no model of the house.",
+    prompt: "Which type of agent is this?",
+    options: ["Simple reflex agent", "Model-based reflex agent", "Goal-based agent", "Learning agent"],
+    correct: 0,
+    explain: "It maps the current percept directly to an action via a condition-action rule, with no internal state. That's the textbook definition of a simple reflex agent."
+  },
+  {
+    id: "CASE 02",
+    scenario: "A self-driving car can't see a truck merging into its blind spot right now, but it remembers from three seconds ago that the truck was there and is still tracking its likely position to avoid a collision.",
+    prompt: "Which type of agent is this?",
+    options: ["Simple reflex agent", "Model-based reflex agent", "Utility-based agent", "Learning agent"],
+    correct: 1,
+    explain: "Maintaining an internal state that tracks aspects of the world it can't currently observe is exactly what separates a model-based reflex agent from a simple reflex agent."
+  },
+  {
+    id: "CASE 03",
+    scenario: "A navigation app is given a destination. It doesn't just react to the current road; it searches through possible routes to find one that reaches the destination, and it would change its plan entirely if you changed the destination.",
+    prompt: "Which type of agent is this?",
+    options: ["Simple reflex agent", "Model-based reflex agent", "Goal-based agent", "Utility-based agent"],
+    correct: 2,
+    explain: "It reasons about future action sequences relative to an explicit goal (the destination). Reacting to a changed goal by re-planning is the hallmark of goal-based agency."
+  },
+  {
+    id: "CASE 04",
+    scenario: "A ride-hailing app doesn't just find *a* route to the destination — among several valid routes, it picks the one that best balances travel time, fuel cost, and passenger comfort, assigning each option a numeric score.",
+    prompt: "Which type of agent is this?",
+    options: ["Goal-based agent", "Utility-based agent", "Simple reflex agent", "Learning agent"],
+    correct: 1,
+    explain: "When an agent weighs competing outcomes against a numeric measure of 'how good' each one is, rather than just achieving/not-achieving a goal, that's utility-based agency."
+  },
+  {
+    id: "CASE 05",
+    scenario: "A spam filter starts with basic rules, but every time a user marks an email as 'not spam' or 'spam', it adjusts its own internal model so future classifications improve.",
+    prompt: "Which type of agent is this?",
+    options: ["Simple reflex agent", "Model-based reflex agent", "Goal-based agent", "Learning agent"],
+    correct: 3,
+    explain: "A performance element that gets modified over time based on feedback (a critic) is the defining feature of a learning agent — it improves through experience, not just fixed rules."
+  },
+  {
+    id: "CASE 06",
+    scenario: "In a game of chess, both players can see the entire board at all times, the rules are fixed with no randomness, and the board only changes when a player moves.",
+    prompt: "How should this environment be classified?",
+    options: ["Partially observable, stochastic, dynamic", "Fully observable, deterministic, static", "Fully observable, stochastic, static", "Partially observable, deterministic, dynamic"],
+    correct: 1,
+    explain: "Both players see the full board (fully observable), there's no chance element in how moves resolve (deterministic), and nothing changes while a player is deciding (static)."
+  },
+  {
+    id: "CASE 07",
+    scenario: "An automated taxi can't fully sense every pedestrian or vehicle around every corner, traffic and weather introduce randomness in outcomes, and the world keeps changing while the taxi is still 'thinking'.",
+    prompt: "How should this environment be classified?",
+    options: ["Fully observable, deterministic, static", "Partially observable, stochastic, dynamic", "Fully observable, stochastic, dynamic", "Partially observable, deterministic, static"],
+    correct: 1,
+    explain: "Limited sensing (partially observable), randomness in outcomes (stochastic), and a world that changes during deliberation (dynamic) all apply — a much harder environment class than chess."
+  },
+  {
+    id: "CASE 08",
+    scenario: "You're specifying PEAS for a robot vacuum: it needs to clean floors, and it can move its wheels, spin its brushes, and run its suction motor.",
+    prompt: "Which PEAS component do 'wheels, brushes, suction motor' belong to?",
+    options: ["Performance measure", "Environment", "Actuators", "Sensors"],
+    correct: 2,
+    explain: "Actuators are the mechanisms an agent uses to act on the world. Wheels, brushes, and a suction motor are all things the vacuum does things *with* — that's actuators, not sensors (which would be dirt detectors, cliff sensors, cameras)."
+  },
+  {
+    id: "CASE 09",
+    scenario: "A poker-playing program must reason about other players who are actively trying to out-think it, can't see their hands, and faces randomness from the shuffled deck.",
+    prompt: "Which combination of environment properties is most relevant here?",
+    options: ["Single-agent, fully observable, deterministic", "Multi-agent, partially observable, stochastic", "Single-agent, partially observable, static", "Multi-agent, fully observable, deterministic"],
+    correct: 1,
+    explain: "Other strategic players make it multi-agent, hidden hands make it partially observable, and the shuffled deck makes it stochastic — poker is a classic example combining all three."
+  },
+  {
+    id: "CASE 10",
+    scenario: "A warehouse robot only ever reacts to its current sensor reading and keeps bumping into the same shelf repeatedly in a loop, because it has no way to remember it already tried going that direction.",
+    prompt: "What upgrade would most directly fix this failure?",
+    options: [
+      "Give it more actuators",
+      "Add internal state so it becomes a model-based agent",
+      "Lower its performance measure threshold",
+      "Make its environment fully observable"
+    ],
+    correct: 1,
+    explain: "The robot is stuck in a loop specifically because it's a simple reflex agent with no memory. Adding internal state to track what it has already tried (making it model-based) is what breaks the loop."
+  }
+];
+
+let current = 0;
+let score = 0;
+let answered = false;
+
+const track = document.getElementById('track');
+const card = document.getElementById('card');
+const scoreDisplay = document.getElementById('scoreDisplay');
+
+function renderTrack(){
+  track.innerHTML = '';
+  cases.forEach((c, i) => {
+    const d = document.createElement('div');
+    d.className = 'dot';
+    if(i < current) d.classList.add(c.__result === 'correct' ? 'done-correct' : 'done-wrong');
+    else if(i === current) d.classList.add('current');
+    track.appendChild(d);
+  });
+}
+
+function renderCard(){
+  answered = false;
+  const c = cases[current];
+  card.innerHTML = `
+    <svg class="gauge" viewBox="0 0 52 52">
+      <circle cx="26" cy="26" r="22" fill="none" stroke="var(--line)" stroke-width="3"/>
+      <circle cx="26" cy="26" r="22" fill="none" stroke="var(--amber)" stroke-width="3"
+        stroke-dasharray="${(current)/cases.length*138.2} 138.2" stroke-linecap="round" transform="rotate(-90 26 26)"/>
+      <text x="26" y="30" text-anchor="middle" font-family="JetBrains Mono" font-size="11" fill="var(--ink-dim)">${current+1}/${cases.length}</text>
+    </svg>
+    <div class="case-id">${c.id}</div>
+    <div class="scenario">${c.scenario}</div>
+    <div class="prompt">${c.prompt}</div>
+    <div class="options" id="options"></div>
+    <div class="verdict" id="verdict">
+      <div class="verdict-label" id="verdictLabel"></div>
+      <p class="verdict-text" id="verdictText"></p>
+      <button class="next-btn" id="nextBtn">Next case &rarr;</button>
+    </div>
+  `;
+  const optionsEl = document.getElementById('options');
+  c.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt';
+    btn.textContent = opt;
+    btn.onclick = () => selectAnswer(i);
+    optionsEl.appendChild(btn);
+  });
+  document.getElementById('nextBtn').onclick = nextCase;
+  renderTrack();
+}
+
+function selectAnswer(i){
+  if(answered) return;
+  answered = true;
+  const c = cases[current];
+  const buttons = document.querySelectorAll('.opt');
+  const isCorrect = i === c.correct;
+  if(isCorrect) score++;
+  c.__result = isCorrect ? 'correct' : 'wrong';
+
+  buttons.forEach((b, idx) => {
+    b.disabled = true;
+    if(idx === c.correct) b.classList.add(isCorrect ? 'correct' : 'reveal');
+    if(idx === i && !isCorrect) b.classList.add('wrong');
+  });
+
+  const verdict = document.getElementById('verdict');
+  const label = document.getElementById('verdictLabel');
+  const text = document.getElementById('verdictText');
+  label.textContent = isCorrect ? 'Correct classification' : 'Not quite';
+  label.className = 'verdict-label ' + (isCorrect ? 'right' : 'wrong');
+  text.textContent = c.explain;
+  verdict.classList.add('show');
+
+  scoreDisplay.textContent = score + ' / ' + cases.length;
+  renderTrack();
+}
+
+function nextCase(){
+  current++;
+  if(current >= cases.length){
+    renderFinal();
+  } else {
+    renderCard();
+  }
+}
+
+function renderFinal(){
+  renderTrack();
+  let verdict, note;
+  const pct = score / cases.length;
+  if(pct === 1){ verdict = "Full clearance"; note = "You correctly classified every agent and environment. Reflex, model-based, goal-based, utility-based, learning — all identified without a miss."; }
+  else if(pct >= 0.7){ verdict = "Field-ready"; note = "Strong grasp of agent types and environment properties, with a few cases worth revisiting."; }
+  else if(pct >= 0.4){ verdict = "Trainee level"; note = "You've got the basics, but the distinctions between agent types (especially model-based vs. goal-based, or stochastic vs. deterministic) need more practice."; }
+  else { verdict = "Recruit"; note = "Worth another pass through the case files — try re-reading each explanation before retrying."; }
+
+  card.innerHTML = `
+    <div class="final">
+      <div class="case-id" style="text-align:center;">DEBRIEF</div>
+      <h2>${verdict}</h2>
+      <div class="big">${score}/${cases.length}</div>
+      <p>${note}</p>
+      <button class="restart-btn" id="restartBtn">Reopen case files</button>
+    </div>
+  `;
+  document.getElementById('restartBtn').onclick = () => {
+    current = 0; score = 0;
+    cases.forEach(c => delete c.__result);
+    scoreDisplay.textContent = '0 / ' + cases.length;
+    renderCard();
+  };
+}
+
+renderCard();
+</script>
+</body>
+</html>
